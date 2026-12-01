@@ -1,0 +1,36 @@
+server:
+  port: 8080
+  
+
+postgres:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: "devpass123"
+  dbname: blog
+  maxidlecon: 10
+  maxopencon: 100
+  maxlifetime: 3600
+  conmaxidtime: 600
+  sslmode: disable
+  #数据库密码，jwt密钥通过环境变量传入
+  #但是这里先直接写入
+
+redis:
+  network: tcp
+  port: 6379
+  username: ""
+  password: ""
+  db: 0
+  dialtimeout: 300
+  readtimeout: 180
+  writetimeout: 180
+  poolsize: 20
+  minidlecon: 5
+  conmaxidletime: 300
+  maxretries: 3
+
+
+
+jwt:
+  expire_hours: 24
