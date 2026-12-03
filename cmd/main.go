@@ -2,54 +2,47 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"log/slog"
-	"net/http"
 	"os"
-
-	"github.com/gin-gonic/gin"
 
 	"blogsys/internal/config"
 	"blogsys/internal/platforms/database"
+	"blogsys/internal/router"
 )
-
-var Logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-	Level: slog.LevelDebug,
-}))
 
 func main() {
 
-	slog.SetDefault(Logger)
 	// 各项初始化
+	// 日志初始化
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	if err := run(); err != nil {
+		slog.Error("init fialed", "error:", err)
+		os.Exit(1)
+	}
+	// 路由初始化
+	r := router.SetupRouter()
 
+	// 启动服务,端口默认是8080
+	if err := r.Run(); err != nil {
+		log.Fatal(err)
+	}
+
+}
+
+func run() error {
 	// 配置读取初始化
 	if err := config.InitConf(); err != nil {
-		Logger.Error("init config failed,err:")
-		fmt.Println(err)
-		return
+		return fmt.Errorf("init config failed,err:", err)
 	}
 	// 数据库连接初始化
 	if err := database.InitDB(); err != nil {
-		Logger.Error("init Database failed,err:")
-		fmt.Println(err)
-		return
+		return fmt.Errorf("init database failed,err:", err)
 	}
 	// redis连接初始化
 	if err := database.InitRedis(); err != nil {
-		Logger.Error("init redis failed,err:")
-		fmt.Println(err)
-		return
+		return fmt.Errorf("init redis failed,err:", err)
 	}
-	// 创建一个默认的gin路由
-	r := gin.Default()
-
-	// 测试
-	r.GET("/ping", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"message": "pong",
-		})
-	})
-
-	// 启动服务
-	r.Run() // 端口默认是8080
-
+	return nil
 }
