@@ -10,10 +10,13 @@ import (
 const (
 	// 成功
 	CodeSuccess = 0
+	CodeCreate  = 1
 	// 客户端错误
 	CodeInvalidParam    = 10001
 	CodeBindFailed      = 10002
 	CodeDuplicateSubmit = 10003
+	CodeNameExists      = 10004
+	CodeEmailExists     = 10005
 	// 认证与权限类
 	CodeUnauthorized     = 20001
 	CodeInvalidToken     = 20002
@@ -30,9 +33,12 @@ const (
 // 自定义状态码的message
 var CodeMsg = map[int]string{
 	CodeSuccess:          "success",
+	CodeCreate:           "created",
 	CodeInvalidParam:     "invalid parameters",
 	CodeBindFailed:       "malformed request body",
 	CodeDuplicateSubmit:  "duplicate request",
+	CodeNameExists:       "用户名已存在",
+	CodeEmailExists:      "邮箱已存在",
 	CodeUnauthorized:     "unauthorized",
 	CodeInvalidToken:     "token is invalid or expired",
 	CodePermissionDenied: "permission denied",
@@ -67,5 +73,13 @@ func Fail(c *gin.Context, status int, code int, data interface{}) {
 		Code:    code,
 		Message: CodeMsg[code],
 		Data:    data,
+	})
+}
+
+// 创建...成功响应
+func Created(c *gin.Context, data interface{}) {
+	c.JSON(http.StatusCreated, Response{
+		Code: CodeCreate,
+		Data: data,
 	})
 }

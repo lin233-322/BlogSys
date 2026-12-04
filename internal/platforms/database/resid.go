@@ -3,14 +3,15 @@ package database
 import (
 	"blogsys/internal/config"
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/go-redis/redis"
 )
 
-func InitRedis() error {
-	rdb := redis.NewClient(&redis.Options{
+func InitRedis() (*redis.Client, error) {
+	client := redis.NewClient(&redis.Options{
 		Network:      config.Cfg.Network,
 		Addr:         "127.0.0.1:" + strconv.Itoa(config.Cfg.RedisPort),
 		Password:     config.Cfg.Password,
@@ -23,13 +24,17 @@ func InitRedis() error {
 		MaxConnAge:   time.Duration(config.Cfg.Conmaxidletime) * time.Second,
 		MaxRetries:   config.Cfg.Maxretries,
 	})
-	defer rdb.Close()
-	_, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	// 测试连接
-	_, err := rdb.Ping().Result()
-	if err != nil {
-		return err
+
+	//测试连接
+	if err := client.WithContext(ctx).Ping().Err(); err != nil {
+		if closeErr := client.Close(); closeErr != nil {
+			return nil, fmt.Errorf("ping redis: %w; close client: %v\n", err, closeErr)
+		}
+		return nil, fmt.Errorf("ping redis: %w\n", err)
 	}
-	return nil
+
+	return client, nil
 }

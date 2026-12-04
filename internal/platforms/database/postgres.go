@@ -26,7 +26,8 @@ func InitDB() error {
 		config.Cfg.DbPort,
 		config.Cfg.Sslmode,
 	)
-	Db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	var err error
+	Db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 
 		return err
@@ -42,11 +43,9 @@ func InitDB() error {
 	// 最大打开连接数
 	db.SetMaxOpenConns(config.Cfg.Maxopencon)
 	// 连接最大可复用时间
-	db.SetConnMaxLifetime(time.Duration(config.Cfg.Conmaxlifetime))
+	db.SetConnMaxLifetime(time.Duration(config.Cfg.Conmaxlifetime) * time.Second)
 	// 连接最大空闲时间
-	db.SetConnMaxIdleTime(time.Duration(config.Cfg.Conmaxidtime))
+	db.SetConnMaxIdleTime(time.Duration(config.Cfg.Conmaxidtime) * time.Second)
 
-	// 关闭连接
-	defer db.Close()
 	return nil
 }

@@ -10,7 +10,7 @@ postgres:
   dbname: blog
   maxidlecon: 10
   maxopencon: 100
-  maxlifetime: 3600
+  maxlifetime: 3600  #这个单位是秒
   conmaxidtime: 600
   sslmode: disable
   #数据库密码，jwt密钥通过环境变量传入
