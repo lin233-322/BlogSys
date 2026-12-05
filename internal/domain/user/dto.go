@@ -19,6 +19,14 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required,min=6,max=16"`
 }
 
+// LoginResponse 登录成功响应结构体
+type LoginResponse struct {
+	AccessToken string       `json:"access_token"`
+	TokenType   string       `json:"token_type"`
+	ExpiresIn   int64        `json:"expires_in"`
+	User        UserResponse `json:"user"`
+}
+
 // UserResponse 返回哪些信息给用户
 type UserResponse struct {
 	ID        uint      `json:"id"`

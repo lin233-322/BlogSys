@@ -6,7 +6,7 @@ postgres:
   host: localhost
   port: 5432
   user: postgres
-  password: "devpass123"
+  password: "" #通过env读取
   dbname: blog
   maxidlecon: 10
   maxopencon: 100
@@ -14,13 +14,13 @@ postgres:
   conmaxidtime: 600
   sslmode: disable
   #数据库密码，jwt密钥通过环境变量传入
-  #但是这里先直接写入
+
 
 redis:
   network: tcp
   port: 6379
   username: ""
-  password: ""
+  password: "" #通过env读取
   db: 0
   dialtimeout: 300
   readtimeout: 180
@@ -34,3 +34,4 @@ redis:
 
 jwt:
   expire_hours: 24
+  secret: "" #通过env读取

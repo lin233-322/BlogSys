@@ -4,9 +4,12 @@ import (
 	"log"
 	"log/slog"
 	"os"
+	"time"
 
+	"blogsys/internal/auth"
 	"blogsys/internal/config"
 	"blogsys/internal/domain/user"
+	"blogsys/internal/middleware"
 	"blogsys/internal/platforms/database"
 	"blogsys/internal/router"
 )
@@ -20,14 +23,16 @@ func main() {
 	slog.SetDefault(logger)
 	// 配置读取初始化
 	if err := config.InitConf(); err != nil {
-		slog.Error("init config failed,err:", err)
+		slog.Error("init config failed", "err:", err)
 		return
 	}
+	slog.Info("init slog success")
 	// 数据库连接初始化
 	if err := database.InitDB(); err != nil {
-		slog.Error("init database failed,err:", err)
+		slog.Error("init database failed", "err:", err)
 		return
 	}
+	slog.Info("init database success")
 	// 获取数据库连接池对象
 	sqlDB, err := database.Db.DB()
 	if err != nil {
@@ -51,20 +56,33 @@ func main() {
 		slog.Error("init redis failed", "error", err)
 		return
 	}
+	slog.Info("init redis success")
 	defer func() {
 		if err := redisClient.Close(); err != nil {
 			slog.Error("close redis client failed", "error", err)
 		}
 	}()
 
+	//  创建 JWT Manager
+	tokenManager, err := auth.NewManager(
+		config.Cfg.Secret,
+		"blog-api",
+		2*time.Hour,
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	// User 模块组装依赖
 	userRepo := user.NewRepository(database.Db)
-	userService := user.NewService(userRepo)
+	userService := user.NewService(userRepo, tokenManager)
 	userHandler := user.NewHandler(userService)
 
+	// 创建authMiddleware
+	authMiddleware := middleware.Auth(tokenManager)
 	// 注册所有路由模块
 	r := router.SetupRouter(
-		user.RegisterRoutes(userHandler),
+		user.RegisterRoutes(userHandler, authMiddleware),
 	)
 
 	// 启动服务,端口默认是8080
@@ -72,5 +90,4 @@ func main() {
 		log.Fatal(err)
 	}
 
-	return
 }

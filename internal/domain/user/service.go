@@ -1,6 +1,7 @@
 package user
 
 import (
+	"blogsys/internal/auth"
 	"errors"
 	"log/slog"
 	"strings"
@@ -16,16 +17,25 @@ var (
 	ErrUsernameTaken = errors.New("username already exists")
 	ErrEmailTaken    = errors.New("email already exists")
 	ErrInvalidInput  = errors.New("invalid registration input")
+
+	ErrInvalidCredentials = errors.New("invalid email or password")
 )
 
 // Service Service结构体
 type Service struct {
-	repo *Repository
+	repo         *Repository
+	tokenManager *auth.Manager
 }
 
 // 构造函数，创建Service结构体
-func NewService(repo *Repository) *Service {
-	return &Service{repo: repo}
+func NewService(
+	repo *Repository,
+	tokenManager *auth.Manager,
+) *Service {
+	return &Service{
+		repo:         repo,
+		tokenManager: tokenManager,
+	}
 }
 
 // Register 注册业务
@@ -90,6 +100,51 @@ func (s *Service) Register(req RegisterRequest) (*UserResponse, error) {
 		Email:     newUser.Email,
 		CreatedAT: newUser.CreatedAt,
 	}
+	// 返回结果
+	return result, nil
+}
+
+// Login 登录业务
+func (s *Service) Login(req LoginRequest) (*LoginResponse, error) {
+	// 参数清洗
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+
+	// 查找是否有该用户
+	user, err := s.repo.FindByEmail(email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrInvalidCredentials
+		}
+		return nil, err
+	}
+
+	// 密码匹配
+	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password))
+	if err != nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	// 生成jwt
+	accessToken, err := s.tokenManager.GenerateToken(uint64(user.ID))
+	if err != nil {
+		return nil, err
+	}
+
+	// 构造用户响应
+	userResponse := UserResponse{
+		ID:        user.ID,
+		UserName:  user.Username,
+		Email:     user.Email,
+		CreatedAT: user.CreatedAt,
+	}
+	// 构造登录响应
+	result := &LoginResponse{
+		AccessToken: accessToken,
+		TokenType:   "Bearer",
+		ExpiresIn:   int64(s.tokenManager.TTL().Seconds()),
+		User:        userResponse,
+	}
+
 	// 返回结果
 	return result, nil
 }

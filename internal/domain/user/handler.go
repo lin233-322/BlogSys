@@ -59,3 +59,45 @@ func (h *Handler) Register(c *gin.Context) {
 	response.Created(c, result)
 
 }
+
+// Login 登录业务
+func (h *Handler) Login(c *gin.Context) {
+	// 定义请求对象
+	var req LoginRequest
+	// 参数校验
+	if err := c.ShouldBindJSON(&req); err != nil {
+		slog.Error("Login shouldbindjson failed", "error", err)
+		response.Fail(
+			c,
+			http.StatusBadRequest,
+			response.CodeBindFailed,
+			response.CodeMsg[response.CodeBindFailed],
+		)
+		return
+	}
+	// 实现登录业务
+	resp, err := h.src.Login(req)
+	// 错误处理
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidCredentials):
+			response.Fail(
+				c,
+				http.StatusUnauthorized,
+				response.CodeUnauthorized,
+				"邮箱或密码错误",
+			)
+		default:
+			slog.Error("login failed", "error", err)
+			response.Fail(
+				c,
+				http.StatusInternalServerError,
+				response.CodeInternalError,
+				response.CodeMsg[response.CodeInternalError],
+			)
+		}
+		return
+	}
+	// 返回结果
+	response.Success(c, resp)
+}

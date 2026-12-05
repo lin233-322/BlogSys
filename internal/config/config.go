@@ -2,8 +2,10 @@ package config
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/fsnotify/fsnotify"
+	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
 
@@ -46,18 +48,23 @@ type RedisConf struct {
 	Poolsize       int    `mapstructure:"poolsize"`
 	Minidlecon     int    `mapstructure:"minidlecon"`
 	Conmaxidletime int    `mapstructure:"conmaxidletime"`
-	Maxretries     int    `mapstructure:"3"`
+	Maxretries     int    `mapstructure:"maxretries"`
 }
 
 // JwtConf jwt配置结构体
 type JwtConf struct {
-	Expire_hours int `mapstructure:"expire_hours"`
+	Expire_hours int    `mapstructure:"expire_hours"`
+	Secret       string `mapstructure:"secret"`
 }
 
 // 配置全局变量用于读取配置
 var Cfg Config
 
 func InitConf() error {
+	// 1.加载.env文件到系统环境变量
+	_ = godotenv.Load(".env")
+
+	// 2.设置viper，读取config.yaml
 	// 不带后缀的文件名
 	viper.SetConfigName("config")
 	// 文件类型
@@ -69,6 +76,12 @@ func InitConf() error {
 
 		return err
 	}
+
+	// 3.开启环境变量自动覆盖
+	viper.AutomaticEnv()
+	// 将 config.yaml中的嵌套点号(database.password)
+	// 映射成下划线(DATABASE_PASSWORD)
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	// 配置反序列化绑定到结构体
 	if err := viper.Unmarshal(&Cfg); err != nil {
 
