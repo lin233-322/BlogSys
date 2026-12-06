@@ -88,7 +88,7 @@ func Created(c *gin.Context, data interface{}) {
 
 // unauthorized 未认证的响应
 func Unauthorized(c *gin.Context, data interface{}) {
-	c.JSON(http.StatusCreated, Response{
+	c.JSON(http.StatusUnauthorized, Response{
 		Code: CodeUnauthorized,
 		Data: data,
 	})

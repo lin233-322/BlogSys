@@ -1,6 +1,7 @@
 package user
 
 import (
+	"blogsys/internal/middleware"
 	"blogsys/internal/response"
 	"errors"
 	"log/slog"
@@ -99,5 +100,71 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 	// 返回结果
+	response.Success(c, resp)
+}
+
+// UpdateProfile 更新用户信息
+func (h *Handler) UpdateProfile(c *gin.Context) {
+	// 声明结构体
+	var upreq UpdateRequest
+
+	// 参数获取
+	if err := c.ShouldBindJSON(&upreq); err != nil {
+		slog.Error("update shouidbind failed", "error", err)
+		response.Fail(
+			c,
+			http.StatusBadRequest,
+			response.CodeBindFailed,
+			response.CodeMsg[response.CodeBindFailed],
+		)
+		return
+	}
+
+	// uid获取
+	uid, ok := middleware.GetCurrentUserID(c)
+	if !ok {
+		slog.Error("get current userid failed")
+		response.Fail(
+			c,
+			http.StatusBadRequest,
+			response.CodeInvalidParam,
+			response.CodeMsg[response.CodeInvalidParam],
+		)
+		return
+	}
+
+	// 调用业务处理
+	err := h.src.UpdateProfile(uint(uid), upreq.ID, upreq.Username, upreq.Email, upreq.Phone, upreq.Gender)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidRequest):
+			slog.Error("permission denied", "error", err)
+			response.Fail(
+				c,
+				http.StatusForbidden,
+				response.CodePermissionDenied,
+				response.CodeMsg[response.CodePermissionDenied],
+			)
+			return
+		default:
+			slog.Error("updateprofile failed", "error", err)
+			response.Fail(
+				c,
+				http.StatusInternalServerError,
+				response.CodeInternalError,
+				response.CodeMsg[response.CodeInternalError],
+			)
+			return
+		}
+
+	}
+	// 成功响应
+	resp := UpdateResponse{
+		ID:       upreq.ID,
+		Username: upreq.Username,
+		Email:    upreq.Email,
+		Phone:    upreq.Phone,
+		Gender:   upreq.Gender,
+	}
 	response.Success(c, resp)
 }
