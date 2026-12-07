@@ -1,7 +1,6 @@
 package user
 
 import (
-	"errors"
 	"log/slog"
 
 	"gorm.io/gorm"
@@ -79,27 +78,12 @@ func (r *Repository) UpdateProfile(
 		return nil
 	}
 	// 只更新传入的内容
-	result := r.DB.Model(&User{}).Where("id = ?", id).Updates(updates)
-
-	if result.Error != nil {
-		slog.Error("update message failed", "err:", result.Error)
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return errors.New("updateprofile failed")
+	err := r.DB.Model(&User{}).Where("id = ?", id).Updates(updates).Error
+	if err != nil {
+		slog.Error("update message failed", "err:", err)
+		return err
 	}
 	return nil
-}
-
-// GetRole 获取用户信息
-func (r *Repository) GetRole(id uint) (role string, err error) {
-	var user User
-	err = r.DB.Debug().Where("id = ?", id).First(&user).Error
-	if err != nil {
-		return "", err
-	}
-	return user.Role, nil
-
 }
 
 // 删除用户

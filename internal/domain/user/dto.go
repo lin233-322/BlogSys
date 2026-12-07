@@ -21,9 +21,9 @@ type LoginRequest struct {
 
 // LoginResponse 登录成功响应结构体
 type LoginResponse struct {
-	AccessToken string       `json:"access_token" binding:"required"`
-	TokenType   string       `json:"token_type" binding:"required"`
-	ExpiresIn   int64        `json:"expires_in" binding:"required"`
+	AccessToken string       `json:"access_token"`
+	TokenType   string       `json:"token_type"`
+	ExpiresIn   int64        `json:"expires_in"`
 	User        UserResponse `json:"user"`
 }
 
@@ -33,21 +33,4 @@ type UserResponse struct {
 	UserName  string    `json:"user_name"`
 	Email     string    `json:"email"`
 	CreatedAT time.Time `json:"create_at"`
-}
-
-// UpdateRequest 更新信息请求
-type UpdateRequest struct {
-	ID       uint   `json:"id" binding:"required"`
-	Username string `json:"user_name"`
-	Email    string `json:"email"`
-	Phone    string `json:"phone"`
-	Gender   string `json:"gender"`
-}
-
-type UpdateResponse struct {
-	ID       uint   `json:"id"`
-	Username string `json:"user_name"`
-	Email    string `json:"email"`
-	Phone    string `json:"phone"`
-	Gender   string `json:"gender"`
 }

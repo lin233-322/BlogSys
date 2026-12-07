@@ -3,6 +3,7 @@ package middleware
 import (
 	"blogsys/internal/auth"
 	"blogsys/internal/response"
+	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -28,7 +29,6 @@ func Auth(manager *auth.Manager) gin.HandlerFunc {
 		if len(parts) != 2 ||
 			!strings.EqualFold(parts[0], "Bearer") {
 			response.Unauthorized(c, "认证令牌格式错误")
-			c.Abort()
 			return
 		}
 
@@ -38,7 +38,6 @@ func Auth(manager *auth.Manager) gin.HandlerFunc {
 		userID, err := manager.ParseToken(tokenString)
 		if err != nil {
 			response.Unauthorized(c, "认证令牌无效或已过期")
-			c.Abort()
 			return
 		}
 
@@ -48,6 +47,18 @@ func Auth(manager *auth.Manager) gin.HandlerFunc {
 		// 认证成功，放行请求
 		c.Next()
 	}
+}
+
+// unauthorized 统一处理认证失败
+func unauthorized(c *gin.Context, message string) {
+	c.Header("WWW-Authenticate", "Bearer")
+	response.Fail(
+		c,
+		http.StatusUnauthorized,
+		4010,
+		message,
+	)
+	c.Abort()
 }
 
 // GetCurrentUserID 获取当前登录用户 ID

@@ -14,11 +14,11 @@ import (
 
 // 定义错误
 var (
-	ErrUsernameTaken      = errors.New("username already exists")
-	ErrEmailTaken         = errors.New("email already exists")
-	ErrInvalidInput       = errors.New("invalid registration input")
+	ErrUsernameTaken = errors.New("username already exists")
+	ErrEmailTaken    = errors.New("email already exists")
+	ErrInvalidInput  = errors.New("invalid registration input")
+
 	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrInvalidRequest     = errors.New("no permission")
 )
 
 // Service Service结构体
@@ -147,37 +147,4 @@ func (s *Service) Login(req LoginRequest) (*LoginResponse, error) {
 
 	// 返回结果
 	return result, nil
-}
-
-/*
-
-id uint,
-	username string,
-	email string,
-	phone string,
-	gender string,
-*/
-
-// UpdateProfile 更新用户信息
-func (s *Service) UpdateProfile(
-	uid uint,
-	newid uint,
-	username string,
-	email string,
-	phone string,
-	gender string,
-) error {
-
-	// 获取当前用户身份
-	role, err := s.repo.GetRole(uid)
-	if err != nil {
-		return err
-	}
-	// 确认当前操作者为用户或者管理员
-	if uid != newid && role != "管理员" {
-		return ErrInvalidRequest
-	}
-	// 更新用户信息
-	return s.repo.UpdateProfile(newid, username, email, phone, gender)
-
 }
