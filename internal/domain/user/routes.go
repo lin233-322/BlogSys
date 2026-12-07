@@ -21,6 +21,8 @@ func RegisterRoutes(
 		protected := rg.Group("/authed")
 		protected.Use(authMiddleware)
 		{
+			protected.GET("/me", handler.GetProfile)
+			protected.PATCH("/me", handler.UpdateProfile)
 			protected.POST("/test", func(c *gin.Context) {
 				c.JSON(http.StatusOK, gin.H{
 					"message": "test is ok",

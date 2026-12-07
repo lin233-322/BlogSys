@@ -14,11 +14,12 @@ import (
 
 // 定义错误
 var (
-	ErrUsernameTaken = errors.New("username already exists")
-	ErrEmailTaken    = errors.New("email already exists")
-	ErrInvalidInput  = errors.New("invalid registration input")
-
+	ErrUsernameTaken      = errors.New("username already exists")
+	ErrEmailTaken         = errors.New("email already exists")
+	ErrInvalidInput       = errors.New("invalid registration input")
 	ErrInvalidCredentials = errors.New("invalid email or password")
+	ErrUserNotFound       = errors.New("user not found")
+	ErrNoUpdates          = errors.New("no fields to update")
 )
 
 // Service Service结构体
@@ -94,12 +95,7 @@ func (s *Service) Register(req RegisterRequest) (*UserResponse, error) {
 		return nil, err
 	}
 	// 转换成响应结果
-	result := &UserResponse{
-		ID:        newUser.ID,
-		UserName:  newUser.Username,
-		Email:     newUser.Email,
-		CreatedAT: newUser.CreatedAt,
-	}
+	result := toUserResponse(&newUser)
 	// 返回结果
 	return result, nil
 }
@@ -131,12 +127,7 @@ func (s *Service) Login(req LoginRequest) (*LoginResponse, error) {
 	}
 
 	// 构造用户响应
-	userResponse := UserResponse{
-		ID:        user.ID,
-		UserName:  user.Username,
-		Email:     user.Email,
-		CreatedAT: user.CreatedAt,
-	}
+	userResponse := *toUserResponse(user)
 	// 构造登录响应
 	result := &LoginResponse{
 		AccessToken: accessToken,
@@ -147,4 +138,117 @@ func (s *Service) Login(req LoginRequest) (*LoginResponse, error) {
 
 	// 返回结果
 	return result, nil
+}
+
+// GetProfile 获取用户信息
+func (s *Service) GetProfile(uid uint64) (*UserResponse, error) {
+	// 根据id查询用户
+	user, err := s.repo.FindByID(uint(uid))
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, err
+	}
+
+	// 将查询结果转换成userresponse
+	result := toUserResponse(user)
+
+	return result, nil
+}
+
+// UpdateProfile 更新用户信息
+func (s *Service) UpdateProfile(
+	uid uint64,
+	req UpdateProfilrRequest,
+) (*UserResponse, error) {
+	// 查询当前用户id
+	currentUser, err := s.repo.FindByID(uint(uid))
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, err
+	}
+
+	// 创建更新字段集合
+	updates := make(map[string]any)
+
+	// 处理用户名
+	if req.Username != nil {
+		username := strings.TrimSpace(*req.Username)
+		if len([]rune(username)) > 50 {
+			return nil, ErrInvalidInput
+		}
+
+		// 用户名变化时检查重复
+		if username != currentUser.Username {
+			_, err := s.repo.FindByUsername(username)
+			if err == nil {
+				return nil, ErrUsernameTaken
+			}
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, err
+			}
+			updates["username"] = username
+		}
+
+	}
+	// 处理邮箱
+	if req.Email != nil {
+		email := strings.ToLower(
+			strings.TrimSpace(*req.Email),
+		)
+
+		if email == "" || len(email) > 50 {
+			return nil, ErrInvalidInput
+		}
+
+		// 邮箱名发生变化时
+		if email != currentUser.Email {
+			_, err := s.repo.FindByEmail(email)
+			if err == nil {
+				return nil, ErrEmailTaken
+			}
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, err
+			}
+
+			updates["email"] = email
+		}
+
+	}
+	// 处理phone和gender
+	if req.Gender != nil {
+		if currentUser.Gender != *req.Gender {
+			updates["gender"] = *req.Gender
+		}
+	}
+	if req.Phone != nil {
+
+		if currentUser.Phone != *req.Phone {
+			updates["phone"] = *req.Phone
+		}
+	}
+	// 判断是否提供了修改字段
+	if req.Email == nil && req.Gender == nil && req.Phone == nil && req.Username == nil {
+		return nil, ErrNoUpdates
+	}
+
+	// 提供了字段，但是内容没有变化
+	if len(updates) == 0 {
+		return toUserResponse(currentUser), nil
+	}
+
+	// 执行更新
+	if err := s.repo.UpdateProfile(uint(uid), updates); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, err
+	}
+	// 查询更新之后的用户信息并返回
+	return s.GetProfile(uid)
+
 }
